@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Mural Educa</title>
+<style>
+body { font-family: Arial; background: #fef3c7; padding: 20px; }
+h1 { text-align: center; }
+.caixa { background: white; padding: 15px; border-radius: 10px; max-width: 500px; margin: auto; }
+input, textarea { width: 100%; padding: 10px; margin: 5px 0; border-radius: 8px; border: 1px solid #ccc; }
+button { width: 100%; padding: 12px; background: #16a34a; color: white; border: none; border-radius: 8px; font-size: 16px; }
+.recado { background: #fff7cc; padding: 10px; margin-top: 10px; border-radius: 8px; }
+</style>
+</head>
+<body>
+<h1>🌻 Mural Educa</h1>
+<div class="caixa">
+<input id="nome" placeholder="Seu nome">
+<textarea id="msg" placeholder="Escreva sua mensagem..."></textarea>
+<button onclick="publicar()">Publicar no mural</button>
+<div id="mural"></div>
+</div>
+<script>
+function publicar(){
+  let nome = document.getElementById('nome').value;
+  let msg = document.getElementById('msg').value;
+  if(msg == "") return alert("Escreva uma mensagem!");
+  let div = document.createElement('div');
+  div.className = 'recado';
+  div.innerHTML = "<b>" + nome + "</b><br>" + msg;
+  document.getElementById('mural').prepend(div);
+  document.getElementById('msg').value = "";
+}
+</script>
+</body>
+</html>
