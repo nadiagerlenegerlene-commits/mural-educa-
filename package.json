@@ -1,0 +1,12 @@
+{
+  "name": "mural-educa",
+  "version": "1.0.0",
+  "description": "Aplicacao web Mural Educa - Frontend, Backend e Banco de Dados",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
