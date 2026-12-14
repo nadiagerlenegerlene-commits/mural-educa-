@@ -1,36 +1,124 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>Mural Educa</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mural Educa - Mural</title>
 <style>
-body { font-family: Arial; background: #fef3c7; padding: 20px; }
-h1 { text-align: center; }
-.caixa { background: white; padding: 15px; border-radius: 10px; max-width: 500px; margin: auto; }
-input, textarea { width: 100%; padding: 10px; margin: 5px 0; border-radius: 8px; border: 1px solid #ccc; }
-button { width: 100%; padding: 12px; background: #16a34a; color: white; border: none; border-radius: 8px; font-size: 16px; }
-.recado { background: #fff7cc; padding: 10px; margin-top: 10px; border-radius: 8px; }
+body { font-family: Arial; background: #fef3c7; padding: 15px; margin: 0; }
+.topo { text-align: center; }
+.topo a { background: #2563eb; color: white; padding: 10px 15px; border-radius: 8px; text-decoration: none; display: inline-block; margin: 5px; }
+.caixa { background: white; padding: 15px; border-radius: 12px; max-width: 600px; margin: 15px auto; }
+input, textarea, select { width: 100%; padding: 10px; margin: 5px 0; border-radius: 8px; border: 1px solid #ccc; box-sizing: border-box; }
+button { padding: 10px; border: none; border-radius: 8px; color: white; font-size: 15px; }
+.btn-verde { background: #16a34a; width: 100%; }
+.btn-azul { background: #2563eb; }
+.btn-vermelho { background: #dc2626; }
+.recado { background: #fff7cc; padding: 12px; margin-top: 12px; border-radius: 8px; border-left: 5px solid #f59e0b; }
+.recado b { color: #92400e; }
+.botoes { margin-top: 8px; display: flex; gap: 8px; }
 </style>
 </head>
 <body>
+
+<div class="topo">
 <h1>🌻 Mural Educa</h1>
-<div class="caixa">
-<input id="nome" placeholder="Seu nome">
-<textarea id="msg" placeholder="Escreva sua mensagem..."></textarea>
-<button onclick="publicar()">Publicar no mural</button>
-<div id="mural"></div>
+<p>Aprendendo Desenvolvimento Web na prática</p>
+<a href="index.html">📌 Mural</a>
+<a href="alunos.html">👩‍🎓 Alunos</a>
 </div>
+
+<div class="caixa">
+<h2>Escrever no Mural</h2>
+<input id="nome" placeholder="Seu nome">
+<input id="turma" placeholder="Sua turma - Ex: 3º ano">
+<textarea id="msg" placeholder="Escreva sua mensagem..."></textarea>
+<button class="btn-verde" onclick="salvar()">Publicar no Mural</button>
+</div>
+
+<div class="caixa">
+<h2>Recados publicados</h2>
+<div id="mural"></div>
+<p id="vazio" style="color:#666;">Nenhum recado ainda. Seja a primeira pessoa a publicar!</p>
+</div>
+
 <script>
-function publicar(){
-  let nome = document.getElementById('nome').value;
-  let msg = document.getElementById('msg').value;
-  if(msg == "") return alert("Escreva uma mensagem!");
-  let div = document.createElement('div');
-  div.className = 'recado';
-  div.innerHTML = "<b>" + nome + "</b><br>" + msg;
-  document.getElementById('mural').prepend(div);
-  document.getElementById('msg').value = "";
+let recados = JSON.parse(localStorage.getItem('mural_recados') || '[]');
+let editandoId = null;
+
+async function carregarDoBackend(){
+  try{
+    let r = await fetch('/api/recados');
+    if(r.ok){ recados = await r.json(); }
+  }catch(e){ /* se não tiver backend, usa o que está salvo no celular */ }
+  mostrar();
 }
+
+function mostrar(){
+  let div = document.getElementById('mural');
+  div.innerHTML = '';
+  document.getElementById('vazio').style.display = recados.length ? 'none' : 'block';
+  recados.slice().reverse().forEach(rec => {
+    let d = document.createElement('div');
+    d.className = 'recado';
+    d.innerHTML = `<b>${rec.nome}</b> - ${rec.turma || ''}<br>${rec.mensagem}<br><small>${rec.data || ''}</small>
+    <div class="botoes">
+      <button class="btn-azul" onclick="editar(${rec.id})">Editar</button>
+      <button class="btn-vermelho" onclick="excluir(${rec.id})">Apagar</button>
+    </div>`;
+    div.appendChild(d);
+  });
+}
+
+async function salvar(){
+  let nome = document.getElementById('nome').value;
+  let turma = document.getElementById('turma').value;
+  let msg = document.getElementById('msg').value;
+  if(!nome || !msg) return alert('Preencha nome e mensagem!');
+  
+  let dados = { nome, turma, mensagem: msg, data: new Date().toLocaleString('pt-BR') };
+  
+  if(editandoId){
+    // ATUALIZAR - UPDATE
+    try{ await fetch('/api/recados/' + editandoId, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(dados)}); }catch(e){}
+    let i = recados.findIndex(r => r.id == editandoId);
+    if(i >= 0) recados[i] = { ...recados[i], ...dados };
+    editandoId = null;
+  } else {
+    // CRIAR - CREATE
+    let novo = { id: Date.now(), ...dados };
+    try{
+      let r = await fetch('/api/recados', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(dados)});
+      if(r.ok) novo = await r.json();
+    }catch(e){}
+    recados.push(novo);
+  }
+  localStorage.setItem('mural_recados', JSON.stringify(recados));
+  document.getElementById('msg').value = '';
+  mostrar();
+  alert('Salvo com sucesso!');
+}
+
+function editar(id){
+  let rec = recados.find(r => r.id == id);
+  document.getElementById('nome').value = rec.nome;
+  document.getElementById('turma').value = rec.turma || '';
+  document.getElementById('msg').value = rec.mensagem;
+  editandoId = id;
+  window.scrollTo(0,0);
+  alert('Agora edite e clique em Publicar de novo!');
+}
+
+async function excluir(id){
+  if(!confirm('Quer apagar esse recado?')) return;
+  // APAGAR - DELETE
+  try{ await fetch('/api/recados/' + id, {method:'DELETE'}); }catch(e){}
+  recados = recados.filter(r => r.id != id);
+  localStorage.setItem('mural_recados', JSON.stringify(recados));
+  mostrar();
+}
+
+carregarDoBackend();
 </script>
 </body>
 </html>
