@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mural Educa - Alunos</title>
+<style>
+body { font-family: Arial; background: #e0f2fe; padding: 15px; margin: 0; }
+.topo { text-align: center; }
+.topo a { background: #2563eb; color: white; padding: 10px 15px; border-radius: 8px; text-decoration: none; display: inline-block; margin: 5px; }
+.caixa { background: white; padding: 15px; border-radius: 12px; max-width: 600px; margin: 15px auto; }
+input, select { width: 100%; padding: 10px; margin: 5px 0; border-radius: 8px; border: 1px solid #ccc; box-sizing: border-box; }
+button { padding: 10px; border: none; border-radius: 8px; color: white; font-size: 15px; }
+.btn-verde { background: #16a34a; width: 100%; }
+.btn-azul { background: #2563eb; }
+.btn-vermelho { background: #dc2626; }
+.aluno { background: #eff6ff; padding: 12px; margin-top: 12px; border-radius: 8px; border-left: 5px solid #2563eb; }
+.botoes { margin-top: 8px; display: flex; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="topo">
+<h1>👩‍🎓 Mural Educa - Alunos</h1>
+<p>Cadastro de alunos para usar no mural</p>
+<a href="index.html">📌 Mural</a>
+<a href="alunos.html">👩‍🎓 Alunos</a>
+</div>
+
+<div class="caixa">
+<h2>Cadastrar Aluno</h2>
+<input id="nome" placeholder="Nome do aluno">
+<input id="email" placeholder="E-mail do aluno">
+<input id="turma" placeholder="Turma - Ex: 3º ano">
+<select id="turno">
+<option value="Manhã">Manhã</option>
+<option value="Tarde">Tarde</option>
+<option value="Noite">Noite</option>
+</select>
+<button class="btn-verde" onclick="salvar()">Salvar Aluno</button>
+</div>
+
+<div class="caixa">
+<h2>Alunos cadastrados</h2>
+<div id="lista"></div>
+<p id="vazio" style="color:#666;">Nenhum aluno ainda.</p>
+</div>
+
+<script>
+let alunos = JSON.parse(localStorage.getItem('mural_alunos') || '[]');
+let editandoId = null;
+
+async function carregar(){
+  try{
+    let r = await fetch('/api/alunos');
+    if(r.ok) alunos = await r.json();
+  }catch(e){}
+  mostrar();
+}
+function mostrar(){
+  let div = document.getElementById('lista');
+  div.innerHTML = '';
+  document.getElementById('vazio').style.display = alunos.length ? 'none' : 'block';
+  alunos.slice().reverse().forEach(a => {
+    let d = document.createElement('div');
+    d.className = 'aluno';
+    d.innerHTML = `<b>${a.nome}</b><br>${a.email || ''} - ${a.turma || ''} - ${a.turno || ''}
+    <div class="botoes">
+      <button class="btn-azul" onclick="editar(${a.id})">Editar</button>
+      <button class="btn-vermelho" onclick="excluir(${a.id})">Apagar</button>
+    </div>`;
+    div.appendChild(d);
+  });
+}
+async function salvar(){
+  let nome = document.getElementById('nome').value;
+  let email = document.getElementById('email').value;
+  let turma = document.getElementById('turma').value;
+  let turno = document.getElementById('turno').value;
+  if(!nome) return alert('Escreva o nome do aluno!');
+  let dados = { nome, email, turma, turno };
+  if(editandoId){
+    try{ await fetch('/api/alunos/' + editandoId, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(dados)}); }catch(e){}
+    let i = alunos.findIndex(a => a.id == editandoId);
+    if(i >= 0) alunos[i] = { ...alunos[i], ...dados };
+    editandoId = null;
+  } else {
+    let novo = { id: Date.now(), ...dados };
+    try{
+      let r = await fetch('/api/alunos', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(dados)});
+      if(r.ok) novo = await r.json();
+    }catch(e){}
+    alunos.push(novo);
+  }
+  localStorage.setItem('mural_alunos', JSON.stringify(alunos));
+  document.getElementById('nome').value = '';
+  document.getElementById('email').value = '';
+  document.getElementById('turma').value = '';
+  mostrar();
+  alert('Aluno salvo!');
+}
+function editar(id){
+  let a = alunos.find(x => x.id == id);
+  document.getElementById('nome').value = a.nome;
+  document.getElementById('email').value = a.email || '';
+  document.getElementById('turma').value = a.turma || '';
+  document.getElementById('turno').value = a.turno || 'Manhã';
+  editandoId = id;
+  window.scrollTo(0,0);
+  alert('Agora edite e clique em Salvar de novo!');
+}
+async function excluir(id){
+  if(!confirm('Quer apagar esse aluno?')) return;
+  try{ await fetch('/api/alunos/' + id, {method:'DELETE'}); }catch(e){}
+  alunos = alunos.filter(a => a.id != id);
+  localStorage.setItem('mural_alunos', JSON.stringify(alunos));
+  mostrar();
+}
+carregar();
+</script>
+</body>
+</html>
